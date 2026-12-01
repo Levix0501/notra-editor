@@ -2,6 +2,7 @@ import type { JSONContent, MarkdownToken } from "@tiptap/core"
 import { Paragraph, type ParagraphOptions } from "@tiptap/extension-paragraph"
 
 import type { NotraMarkdownContext } from "./context"
+import { isBlockHtml } from "./html"
 import { getMarkDelimiters, prepareInlineContent, writeInline } from "./inline"
 import { RAW_INLINE_TOKEN } from "./marked"
 
@@ -66,8 +67,9 @@ export interface NotraParagraphOptions extends ParagraphOptions {
 /**
  * The paragraph, written to Markdown so that text starting like a block (for
  * example "1. ", "# " or "- ") stays text when the Markdown is read again. An
- * image alone in a paragraph is read as an image block; images inside of text
- * are inline source (see `createNotraMarked`).
+ * image alone in a paragraph is read as an image block, and so is HTML that
+ * the editor reads as a block, such as a `<video>`; images and HTML inside of
+ * text are inline source (see `createNotraMarked`).
  */
 export const NotraParagraph = Paragraph.extend<NotraParagraphOptions>({
   addOptions() {
@@ -76,11 +78,18 @@ export const NotraParagraph = Paragraph.extend<NotraParagraphOptions>({
 
   parseMarkdown(token, helpers) {
     const [only, ...rest] = (token.tokens ?? []) as MarkdownToken[]
-    const image =
-      only?.type === RAW_INLINE_TOKEN && rest.length === 0 ? (only.image as MarkdownToken | undefined) : undefined
-    const imageType = this.options.context?.schema?.nodes.image
-    if (image && imageType && !imageType.isInline) {
-      return helpers.parseChildren([image])
+    const schema = this.options.context?.schema
+    if (only?.type === RAW_INLINE_TOKEN && rest.length === 0 && schema) {
+      const image = only.image as MarkdownToken | undefined
+      const imageType = schema.nodes.image
+      if (image && imageType && !imageType.isInline) {
+        return helpers.parseChildren([image])
+      }
+      // Inline source without a kind is HTML.
+      const html = only.kind === undefined ? String(only.raw ?? "") : ""
+      if (html && isBlockHtml(html, schema)) {
+        return helpers.parseChildren([{ type: "html", raw: html, text: html, block: true }])
+      }
     }
     return this.parent?.(token, helpers) ?? []
   },

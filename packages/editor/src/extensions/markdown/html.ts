@@ -166,6 +166,13 @@ function matchesRule(element: HTMLElement, rule: TagRule): boolean {
   return element.getAttributeNames().every((name) => rule.attributes.has(name.toLowerCase()))
 }
 
+/** Parses HTML into an inert fragment: scripts do not run and images do not load. */
+function parseFragment(html: string): DocumentFragment {
+  const template = document.createElement("template")
+  template.innerHTML = html
+  return template.content
+}
+
 /**
  * Whether HTML can be turned into editor content without losing elements or
  * attributes: every element must be understood by the schema (in the given
@@ -177,11 +184,7 @@ export function canRepresentHtml(html: string, schema: Schema, context: "block" 
     return false
   }
 
-  // Template contents are inert: scripts do not run and images do not load.
-  const template = document.createElement("template")
-  template.innerHTML = html
-  const fragment = template.content
-
+  const fragment = parseFragment(html)
   if (document.createTreeWalker(fragment, NodeFilter.SHOW_COMMENT).nextNode()) {
     return false
   }
@@ -193,4 +196,24 @@ export function canRepresentHtml(html: string, schema: Schema, context: "block" 
 
   const rules = getTagRules(schema).filter((rule) => context === "block" || rule.inline)
   return Array.from(elements).every((element) => rules.some((rule) => matchesRule(element, rule)))
+}
+
+/**
+ * Whether HTML is a single element that the schema reads as a block node,
+ * without losing elements or attributes (see `canRepresentHtml`): a `<video>`
+ * for example, which Markdown reads as inline HTML when it is on its own line.
+ */
+export function isBlockHtml(html: string, schema: Schema): boolean {
+  if (!canRepresentHtml(html, schema, "block")) {
+    return false
+  }
+  const nodes = Array.from(parseFragment(html).childNodes).filter(
+    (node) => !(node.nodeType === Node.TEXT_NODE && !node.textContent?.trim()),
+  )
+  const [element] = nodes
+  return (
+    nodes.length === 1 &&
+    element instanceof HTMLElement &&
+    getTagRules(schema).some((rule) => !rule.inline && matchesRule(element, rule))
+  )
 }

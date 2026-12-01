@@ -8,11 +8,12 @@ shadcn/ui applications.
 - **Slash commands**: type `/` to insert blocks, with search, keyboard navigation and Markdown hints.
 - **Formatting toolbar**: turn blocks into other types, bold, italic, underline, strikethrough, code, links, text and background colors.
 - **Block handle**: drag and drop blocks, insert blocks with `+`, duplicate, delete or convert them from the block menu.
-- **Rich blocks**: headings, bulleted, numbered and to-do lists, toggle lists, quotes, callouts, code blocks with syntax highlighting, tables, resizable images and dividers.
+- **Rich blocks**: headings, bulleted, numbered and to-do lists, toggle lists, quotes, callouts, code blocks with syntax highlighting, tables, resizable images, videos and dividers.
 - **Markdown everywhere**: Markdown shortcuts while typing, Markdown paste, Markdown import and export. Front matter, HTML and syntax the editor does not support are kept as source.
 - **Markdown files**: optionally write unchanged blocks back byte for byte, so that saving a file kept in Git only changes what was edited.
 - **Configurable features**: turn single features off; the menus follow.
 - **Images**: paste, drop or pick images and upload them with your own handler.
+- **Videos**: upload video files with your own handler, or embed videos of YouTube, Vimeo and Bilibili.
 - **shadcn/ui look**: menus and toolbars are shadcn/ui components with the default style and neutral theme, the content follows the shadcn/ui typography, and icons come from Lucide.
 - **Theming**: light and dark mode, CSS variables, internationalization (English and Simplified Chinese built in).
 - **Drop-in styles**: one self-contained stylesheet that works with or without Tailwind CSS in your app.
@@ -112,6 +113,7 @@ slash menu, the formatting toolbar and the block menu only offer enabled feature
 | `heading`, `bulletList`, `orderedList`, `taskList`, `toggle`, `blockquote`, `callout`, `codeBlock`, `divider` | –                                                  |
 | `table`                                                                                                       | `{ resizable?: boolean; blocksInCells?: boolean }` |
 | `image`                                                                                                       | `{ resize?: boolean }`                             |
+| `video`                                                                                                       | –                                                  |
 | `bold`, `italic`, `underline`, `strike`, `code`, `link`, `textColor`, `highlight`                             | –                                                  |
 | `typography`                                                                                                  | Tiptap `TypographyOptions`                         |
 
@@ -163,6 +165,10 @@ with these additions:
   Headings are a single line: when a paragraph becomes a heading or is joined with one, its line
   breaks become spaces, which is how Markdown shows them.
 - Resized images are written as `<img>` tags, so that their size is kept.
+- Videos are written as HTML, which is read back as videos when it is alone on its line: video files
+  as `<video src="…" controls></video>`, and videos of YouTube, Vimeo and Bilibili as
+  `<iframe src="…" allowfullscreen></iframe>` with the URL of their player. Other video HTML (with
+  `autoplay`, `<source>` elements or a size) is kept as source.
 - Code blocks get a fence longer than the backtick runs of their code, so that code that contains a
   fence (a Markdown sample, for example) is not cut off.
 - Text is only escaped where it would read as Markdown syntax: `snake_case`, `[note]`, `a -> b`,
@@ -207,8 +213,8 @@ useNotraEditor({
 ```
 
 With `preserveSource`, the features start from `markdownFeatures`: the features Markdown cannot store
-(text colors, highlights, image sizes, blocks in table cells) and smart typography, which changes
-what is typed, are off. Table cells then hold text like the cells of Markdown tables: Enter adds a
+(text colors, highlights, image sizes, videos, blocks in table cells) and smart typography, which
+changes what is typed, are off. Table cells then hold text like the cells of Markdown tables: Enter adds a
 line break (`<br>`), pasted blocks become lines of the cell, and blocks cannot be inserted into cells.
 Features set explicitly in `features` take precedence. The preset can also be used on its own:
 `features={{ ...markdownFeatures, table: false }}`.
@@ -245,9 +251,14 @@ to make it explicit and silence the development warning.
 
 ## Image uploads
 
-Images can be pasted, dropped or picked from the `/image` command. Provide `uploadImage` to
-store them and return the `src` to store in the document. Without a handler, images are embedded
-as data URLs.
+Images can be pasted or dropped. Like in Notion, the `/image` command inserts an image placeholder
+with a panel below it, whose tabs upload an image or embed one from a link. Closing the panel
+keeps the placeholder: click it, or select it and press Enter, to open the panel again. The
+placeholder shows the upload until the image replaces it. Placeholders are kept in HTML and JSON
+and left out of Markdown; custom menus insert one with `editor.commands.insertImagePlaceholder()`.
+
+Provide `uploadImage` to store images and return the `src` to store in the document. Without a
+handler, images are embedded as data URLs.
 
 ```tsx
 ;<NotraEditor
@@ -270,6 +281,25 @@ keeps the stored `src`.
 ;<NotraEditor
   uploadImage={async (file) => `images/${await saveToRepository(file)}`}
   resolveImageUrl={async (src) => getSignedUrl(src)}
+/>
+```
+
+## Videos
+
+Like images, the `/video` command inserts a video placeholder with a panel below it. Links to video
+files play with the controls of the browser; links to videos of YouTube, Vimeo and Bilibili play in
+the player of the site, which is embedded with the URL of the player as `src`. Placeholders are kept
+like those of images; custom menus insert one with `editor.commands.insertVideoPlaceholder()`.
+
+Provide `uploadVideo` to upload video files, which can then also be pasted or dropped: the
+placeholder shows the upload until the video replaces it. Without a handler, videos are only
+embedded from links. `resolveVideoUrl` turns the stored `src` of video files into a URL to play,
+like `resolveImageUrl` for images.
+
+```tsx
+;<NotraEditor
+  uploadVideo={async (file) => `videos/${await saveToRepository(file)}`}
+  resolveVideoUrl={async (src) => getSignedUrl(src)}
 />
 ```
 
@@ -424,6 +454,8 @@ the extension list used by the editor.
 | `extensions`        | `AnyExtension[]`                   | `[]`      | Additional Tiptap extensions.                           |
 | `uploadImage`       | `(file: File) => Promise<string>`  | data URLs | Uploads images and returns the `src` to store.          |
 | `resolveImageUrl`   | `(src) => string \| Promise`       | –         | Turns a stored `src` into a URL to display.             |
+| `uploadVideo`       | `(file: File) => Promise<string>`  | –         | Uploads video files and returns the `src` to store.     |
+| `resolveVideoUrl`   | `(src) => string \| Promise`       | –         | Turns the stored `src` of a video file into a URL.      |
 | `onLinkClick`       | `(href, event) => boolean \| void` | –         | Opens links; return `true` when handled.                |
 | `renderRawBlock`    | `(source, kind) => ReactNode`      | –         | Displays source blocks differently.                     |
 | `slashCommands`     | `(items) => SlashCommandItem[]`    | –         | Customizes the slash command menu.                      |

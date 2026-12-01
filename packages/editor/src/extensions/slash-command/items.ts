@@ -1,10 +1,9 @@
 import type { Editor, Range } from "@tiptap/core"
-import { ImageIcon, MinusIcon, Table2Icon } from "lucide-react"
+import { ImageIcon, MinusIcon, Table2Icon, VideoIcon } from "lucide-react"
 import type { ComponentType } from "react"
 
 import { type BlockTypeId, blockTypes, isBlockTypeAvailable } from "#blocks/block-types.ts"
 import type { NotraDictionary } from "#i18n/dictionary.ts"
-import { getNotraStorage } from "../notra-core"
 
 export type SlashCommandGroup = "basic" | "media" | "advanced"
 
@@ -90,8 +89,18 @@ export function createDefaultSlashCommands(dictionary: NotraDictionary, editor?:
     title: dictionary.blocks.image,
     keywords: ["image", "picture", "photo", "img", "media", "upload"],
     run: ({ editor, range }) => {
-      editor.chain().focus().deleteRange(range).run()
-      getNotraStorage(editor).openImagePanel?.()
+      editor.chain().focus().deleteRange(range).insertImagePlaceholder().run()
+    },
+  }
+
+  const video: SlashCommandItem = {
+    id: "video",
+    group: "media",
+    icon: VideoIcon,
+    title: dictionary.blocks.video,
+    keywords: ["video", "movie", "film", "clip", "media", "upload", "embed", "youtube", "vimeo", "bilibili"],
+    run: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).insertVideoPlaceholder().run()
     },
   }
 
@@ -112,7 +121,8 @@ export function createDefaultSlashCommands(dictionary: NotraDictionary, editor?:
   return [
     ...basic,
     ...(isAvailable("horizontalRule") ? [divider] : []),
-    ...(isAvailable("image") ? [image] : []),
+    ...(isAvailable("image", "imagePlaceholder") ? [image] : []),
+    ...(isAvailable("video", "videoPlaceholder") ? [video] : []),
     ...advanced,
     ...(isAvailable("table", "tableRow", "tableCell") ? [table] : []),
   ]

@@ -22,7 +22,17 @@ describe("features", () => {
   it("enables every feature by default", () => {
     editor = createTestEditor()
     const { nodes, marks } = editor.schema
-    for (const name of ["heading", "taskList", "details", "callout", "codeBlock", "table", "image", "blockquote"]) {
+    for (const name of [
+      "heading",
+      "taskList",
+      "details",
+      "callout",
+      "codeBlock",
+      "table",
+      "image",
+      "video",
+      "blockquote",
+    ]) {
       expect(nodes[name], name).toBeDefined()
     }
     for (const name of ["bold", "italic", "underline", "strike", "code", "link", "textStyle", "highlight"]) {
@@ -33,11 +43,20 @@ describe("features", () => {
 
   it("removes disabled features from the editor", () => {
     editor = createTestEditor("<p>Text</p>", "html", {
-      features: { table: false, image: false, textColor: false, highlight: false, callout: false, underline: false },
+      features: {
+        table: false,
+        image: false,
+        video: false,
+        textColor: false,
+        highlight: false,
+        callout: false,
+        underline: false,
+      },
     })
     const { nodes, marks } = editor.schema
     expect(nodes.table).toBeUndefined()
     expect(nodes.image).toBeUndefined()
+    expect(nodes.video).toBeUndefined()
     expect(nodes.callout).toBeUndefined()
     expect(marks.textStyle).toBeUndefined()
     expect(marks.highlight).toBeUndefined()
@@ -49,13 +68,14 @@ describe("features", () => {
 
   it("only offers enabled features in the menus", () => {
     editor = createTestEditor("<p></p>", "html", {
-      features: { heading: false, toggle: false, table: false, image: false, divider: false },
+      features: { heading: false, toggle: false, table: false, image: false, video: false, divider: false },
     })
     const items = createDefaultSlashCommands(createDictionary(), editor).map((item) => item.id)
     expect(items).not.toContain("heading1")
     expect(items).not.toContain("toggle")
     expect(items).not.toContain("table")
     expect(items).not.toContain("image")
+    expect(items).not.toContain("video")
     expect(items).not.toContain("divider")
     expect(items).toContain("callout")
     expect(getAvailableBlockTypes(editor).map((blockType) => blockType.id)).not.toContain("heading2")
@@ -91,6 +111,7 @@ describe("features", () => {
       textColor: false,
       highlight: false,
       image: { resize: false },
+      video: false,
       table: { blocksInCells: false },
     })
     editor = createTestEditor('<p>"quoted" -- <span style="color: red">red</span></p>', "html", {

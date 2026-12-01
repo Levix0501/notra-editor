@@ -25,6 +25,7 @@ export { RawInline } from "./extensions/markdown/raw-inline"
 export { createRawSyntax, type RawSyntaxOptions } from "./extensions/markdown/raw-syntax"
 export { isPreservingMarkdownSource } from "./extensions/markdown/source"
 export { looksLikeMarkdown, MarkdownPaste } from "./extensions/markdown-paste"
+export { ImagePlaceholder, VideoPlaceholder } from "./extensions/media-placeholder"
 export {
   getNotraStorage,
   NotraCore,
@@ -33,6 +34,7 @@ export {
   type RawBlockRenderer,
   type SlashCommandsResolver,
   type UploadImageHandler,
+  type UploadVideoHandler,
 } from "./extensions/notra-core"
 export { SlashCommand } from "./extensions/slash-command/extension"
 export {
@@ -42,6 +44,7 @@ export {
   type SlashCommandItem,
 } from "./extensions/slash-command/items"
 export type { UpdateContentOptions } from "./extensions/update-content"
+export type { ResolveVideoUrl } from "./extensions/video"
 export { type UseNotraEditorOptions, useNotraEditor } from "./hooks/use-notra-editor"
 export type { NotraTheme } from "./hooks/use-theme-class-name"
 export { createDictionary, type NotraDictionary, type PartialNotraDictionary } from "./i18n/dictionary"

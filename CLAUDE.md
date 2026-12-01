@@ -46,8 +46,18 @@ Run from this directory (requires pnpm 12):
   `updateContent` collapse them.
 - `markdownFeatures` turns off what Markdown cannot store; `table.ts` holds the text-only table
   cells it uses (`blocksInCells: false`).
+- `media-placeholder.ts`: the blocks that `/image` and `/video` insert, with their panel in
+  `components/media-panel.tsx`. Uploads and the open panel are tracked by the node of the
+  placeholder, which stays the same when the block is moved or brought back by undo. Markdown
+  cannot store placeholders: `markdown/placeholders.ts` leaves them out before `ListMarkers` writes
+  the lists around them apart.
+- `video.ts`: video files play in `<video>`, videos of YouTube, Vimeo and Bilibili in the player of
+  their site (`video-embed.ts` turns their links into player URLs; other iframes are never read).
+  Markdown stores videos as HTML: `NotraParagraph` reads a `<video>` alone on its line (inline HTML
+  for CommonMark) as a block, and parse rules that select on `controls` and `allowfullscreen` make
+  `canRepresentHtml` keep these attributes.
 - `packages/editor/src/components/`: React UI (bubble menu, slash menu, block handle,
-  table menu, image panel). `components/ui/` contains shadcn/ui components.
+  table menu, media panel). `components/ui/` contains shadcn/ui components.
 - `packages/editor/src/blocks/block-types.ts`: block types shared by the slash menu and the
   "turn into" menus.
 - The library is built with tsdown (JS + d.ts) and the Tailwind CLI (`dist/styles.css`).
