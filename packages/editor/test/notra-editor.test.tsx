@@ -1,4 +1,5 @@
-import { render, waitFor } from "@testing-library/react"
+import { act, render, waitFor } from "@testing-library/react"
+import type { Editor } from "@tiptap/core"
 import { describe, expect, it, vi } from "vitest"
 
 import { NotraEditor } from "../src/components/notra-editor"
@@ -28,6 +29,22 @@ describe("<NotraEditor />", () => {
     render(<NotraEditor content="<p>Hi</p>" onCreate={onCreate} />)
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
     expect(onCreate.mock.calls[0]?.[0].getText()).toBe("Hi")
+  })
+
+  it("updates its menus without the global document", async () => {
+    let editor: Editor | undefined
+    render(<NotraEditor content="<p>Intro</p>" onCreate={(instance) => (editor = instance)} />)
+    await waitFor(() => expect(editor).toBeDefined())
+    // Text selections update the menus later: the global document can be gone by then, at the end of a test.
+    act(() => {
+      editor?.commands.setTextSelection({ from: 1, to: 6 })
+    })
+    vi.stubGlobal("document", undefined)
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it("can be read-only", async () => {
