@@ -17,6 +17,7 @@ export {
 export { CALLOUT_TYPES, Callout, type CalloutType } from "./extensions/callout"
 export { markdownFeatures, type NotraFeatures } from "./extensions/features"
 export type { ResolveImageUrl } from "./extensions/image"
+export { ImagePlaceholder } from "./extensions/image-placeholder"
 export { createNotraExtensions, type NotraExtensionsOptions } from "./extensions/kit"
 export type { LinkClickHandler } from "./extensions/link-click"
 export type { NotraMarkdownOptions } from "./extensions/markdown/index"

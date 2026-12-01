@@ -93,7 +93,7 @@ export function NotraEditorView({
   }, [editor, portalContainer])
 
   const hasTable = editor?.schema.nodes.table !== undefined
-  const hasImage = editor?.schema.nodes.image !== undefined
+  const hasImagePlaceholder = editor?.schema.nodes.imagePlaceholder !== undefined
 
   return (
     <NotraDictionaryContext value={dictionary}>
@@ -112,7 +112,7 @@ export function NotraEditorView({
                 {bubbleMenu ? <NotraBubbleMenu editor={editor} /> : null}
                 {hasTable ? <TableMenu editor={editor} /> : null}
                 <SlashMenu editor={editor} />
-                {hasImage ? <ImagePanel editor={editor} /> : null}
+                {hasImagePlaceholder ? <ImagePanel editor={editor} /> : null}
                 {showBlockHandle ? <BlockHandle editor={editor} rootRef={rootRef} /> : null}
               </>
             ) : null}

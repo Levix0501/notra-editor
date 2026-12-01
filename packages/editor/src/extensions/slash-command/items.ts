@@ -4,7 +4,6 @@ import type { ComponentType } from "react"
 
 import { type BlockTypeId, blockTypes, isBlockTypeAvailable } from "#blocks/block-types.ts"
 import type { NotraDictionary } from "#i18n/dictionary.ts"
-import { getNotraStorage } from "../notra-core"
 
 export type SlashCommandGroup = "basic" | "media" | "advanced"
 
@@ -90,8 +89,7 @@ export function createDefaultSlashCommands(dictionary: NotraDictionary, editor?:
     title: dictionary.blocks.image,
     keywords: ["image", "picture", "photo", "img", "media", "upload"],
     run: ({ editor, range }) => {
-      editor.chain().focus().deleteRange(range).run()
-      getNotraStorage(editor).openImagePanel?.()
+      editor.chain().focus().deleteRange(range).insertImagePlaceholder().run()
     },
   }
 
@@ -112,7 +110,7 @@ export function createDefaultSlashCommands(dictionary: NotraDictionary, editor?:
   return [
     ...basic,
     ...(isAvailable("horizontalRule") ? [divider] : []),
-    ...(isAvailable("image") ? [image] : []),
+    ...(isAvailable("image", "imagePlaceholder") ? [image] : []),
     ...advanced,
     ...(isAvailable("table", "tableRow", "tableCell") ? [table] : []),
   ]

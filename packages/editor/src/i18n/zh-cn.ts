@@ -97,11 +97,13 @@ export const zhCN: NotraDictionary = {
   },
   image: {
     title: "添加图片",
+    uploadTab: "上传",
+    linkTab: "链接",
     upload: "上传图片",
     uploading: "上传中…",
-    or: "或",
     urlPlaceholder: "粘贴图片链接…",
-    embed: "嵌入",
+    embed: "嵌入图片",
+    linkHint: "支持网络上的任意图片。",
     uploadError: "上传失败，请重试。",
   },
   table: {

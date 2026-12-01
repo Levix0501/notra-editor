@@ -46,6 +46,11 @@ Run from this directory (requires pnpm 12):
   `updateContent` collapse them.
 - `markdownFeatures` turns off what Markdown cannot store; `table.ts` holds the text-only table
   cells it uses (`blocksInCells: false`).
+- `image-placeholder.ts`: the block that `/image` inserts, with its panel in
+  `components/image-panel.tsx`. Uploads and the open panel are tracked by the node of the
+  placeholder, which stays the same when the block is moved or brought back by undo. Markdown
+  cannot store placeholders: `markdown/placeholders.ts` leaves them out before `ListMarkers` writes
+  the lists around them apart.
 - `packages/editor/src/components/`: React UI (bubble menu, slash menu, block handle,
   table menu, image panel). `components/ui/` contains shadcn/ui components.
 - `packages/editor/src/blocks/block-types.ts`: block types shared by the slash menu and the

@@ -51,4 +51,15 @@ describe("getHandlePosition", () => {
     root.scrollTop = 50
     expect(getHandlePosition(item, content, root).top).toBe(352)
   })
+
+  it("centers the handle on the label of an image placeholder", () => {
+    const { root, content } = setup()
+    const placeholder = place(document.createElement("div"), 96, 400)
+    placeholder.dataset.type = "image-placeholder"
+    Object.assign(placeholder.style, { paddingTop: "12px", lineHeight: "20px" })
+    content.append(placeholder)
+
+    // The center of the label (400 + 12 + 20 / 2), in the root, minus half the handle.
+    expect(getHandlePosition(placeholder, content, root).top).toBe(310)
+  })
 })

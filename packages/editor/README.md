@@ -245,9 +245,14 @@ to make it explicit and silence the development warning.
 
 ## Image uploads
 
-Images can be pasted, dropped or picked from the `/image` command. Provide `uploadImage` to
-store them and return the `src` to store in the document. Without a handler, images are embedded
-as data URLs.
+Images can be pasted or dropped. Like in Notion, the `/image` command inserts an image placeholder
+with a panel below it, whose tabs upload an image or embed one from a link. Closing the panel
+keeps the placeholder: click it, or select it and press Enter, to open the panel again. The
+placeholder shows the upload until the image replaces it. Placeholders are kept in HTML and JSON
+and left out of Markdown; custom menus insert one with `editor.commands.insertImagePlaceholder()`.
+
+Provide `uploadImage` to store images and return the `src` to store in the document. Without a
+handler, images are embedded as data URLs.
 
 ```tsx
 ;<NotraEditor

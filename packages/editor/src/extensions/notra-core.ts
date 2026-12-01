@@ -41,8 +41,6 @@ export interface NotraCoreOptions {
  * extension options, storage can be updated after the editor was created.
  */
 export interface NotraStorage extends NotraCoreOptions {
-  /** Opens the "insert image" panel. Registered by the editor view. */
-  openImagePanel?: () => void
   /** Opens the link editor for the current selection. Registered by the bubble menu. */
   openLinkPanel?: () => void
   /** Element that menus are portaled into. Registered by the editor view. */
@@ -58,9 +56,11 @@ declare module "@tiptap/core" {
 /** Transaction meta key used to notify the UI that the storage changed. */
 export const NOTRA_STORAGE_UPDATED = "notraStorageUpdated"
 
-/** Returns the label of blocks that show one (source blocks and callouts). */
+/** Returns the label of blocks that show one (source blocks, callouts and image placeholders). */
 function getBlockLabel(node: ProseMirrorNode, dictionary: NotraDictionary): string | null {
   switch (node.type.name) {
+    case "imagePlaceholder":
+      return dictionary.image.title
     case "rawBlock": {
       const labels: Record<string, string> = dictionary.rawBlock
       const kind = String(node.attrs.kind ?? "")
@@ -126,7 +126,7 @@ export const NotraCore = Extension.create<NotraCoreOptions, NotraStorage>({
     const { storage } = this
 
     return [
-      // Localized labels of source blocks and callouts, rendered with CSS (`attr(data-label)`).
+      // Localized labels of source blocks, callouts and image placeholders, rendered with CSS (`attr(data-label)`).
       new Plugin({
         key: labelsKey,
         state: {

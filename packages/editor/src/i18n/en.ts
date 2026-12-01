@@ -98,11 +98,13 @@ export const en = {
   },
   image: {
     title: "Add an image",
+    uploadTab: "Upload",
+    linkTab: "Link",
     upload: "Upload image",
     uploading: "Uploading…",
-    or: "or",
     urlPlaceholder: "Paste the image link…",
-    embed: "Embed",
+    embed: "Embed image",
+    linkHint: "Works with any image from the web.",
     uploadError: "Upload failed. Please try again.",
   },
   table: {

@@ -7,6 +7,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state"
 import { UPDATE_CONTENT_META, type UpdateContentMeta } from "../update-content"
 import { detectStyle, type NotraMarkdownContext } from "./context"
 import { indexReferences } from "./inline"
+import { withoutPlaceholderNodes } from "./placeholders"
 import { createSnapshot, type SourceSnapshot } from "./source-snapshot"
 import { SourceWriter } from "./source-writer"
 
@@ -145,7 +146,7 @@ export const MarkdownSource = Extension.create<MarkdownSourceOptions>({
       if (!context) {
         return getMarkdown.call(editor)
       }
-      const { doc } = editor.state
+      const doc = withoutPlaceholderNodes(editor.state.doc)
       return withDefinitions(context, manager, doc, () =>
         snapshot && manager
           ? new SourceWriter(manager, context, snapshot, { others: sources }).write(doc)
@@ -213,7 +214,7 @@ export const MarkdownSource = Extension.create<MarkdownSourceOptions>({
               return replace(value, snapshot(isMarkdown ? (update.content as string) : null, newState.doc))
             }
             if (tr.docChanged && isHistoryTransaction(tr) && context && editor.markdown) {
-              const found = findSource(editor.markdown, context, value, newState.doc)
+              const found = findSource(editor.markdown, context, value, withoutPlaceholderNodes(newState.doc))
               if (found && found !== value.snapshot) {
                 detectStyle(context, found.raw)
                 return { ...value, snapshot: found }

@@ -21,6 +21,7 @@ import {
 } from "./features"
 import { NotraHeading } from "./heading"
 import { NotraImage } from "./image"
+import { ImagePlaceholder } from "./image-placeholder"
 import { IMAGE_MIME_TYPES, insertImageFiles } from "./image-upload"
 import { LinkClick } from "./link-click"
 import { NotraListItem, NotraOrderedList, NotraTaskItem, NotraTaskList } from "./lists"
@@ -154,6 +155,7 @@ export function createNotraExtensions(options: NotraExtensionsOptions): AnyExten
         allowBase64: true,
         resize: resize ? { enabled: true, minWidth: 64, alwaysPreserveAspectRatio: true } : false,
       }),
+      ImagePlaceholder,
       FileHandler.configure({
         allowedMimeTypes: [...IMAGE_MIME_TYPES],
         onPaste: (editor, files) => {

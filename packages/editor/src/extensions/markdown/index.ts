@@ -10,6 +10,7 @@ import { MarkdownMarks, markInlineSource } from "./inline"
 import { ListMarkers } from "./list-markers"
 import { ListSyntax } from "./list-syntax"
 import { createNotraMarked } from "./marked"
+import { MarkdownPlaceholders } from "./placeholders"
 import { LinkDefinitions, RawBlock } from "./raw-block"
 import { RawInline } from "./raw-inline"
 import { SoftBreaks } from "./soft-breaks"
@@ -105,6 +106,7 @@ export function createNotraMarkdown(
       FrontMatterSyntax,
       ListSyntax.configure({ context }),
       ListMarkers,
+      MarkdownPlaceholders,
       ...Footnotes,
       CalloutSyntax.configure({ context }),
       DetailsSyntax.configure({ context }),
