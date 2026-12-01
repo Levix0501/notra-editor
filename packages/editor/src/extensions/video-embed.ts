@@ -1,3 +1,7 @@
+/** Permissions of embedded players, as in the embed code of YouTube. */
+export const PLAYER_PERMISSIONS =
+  "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+
 /** A video of a site that is played in the embedded player of the site. */
 export interface VideoEmbed {
   /** The name of the site, such as `YouTube`. */

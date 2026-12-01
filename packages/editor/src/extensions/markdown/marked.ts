@@ -8,6 +8,7 @@ import {
   type Tokens,
 } from "marked"
 
+import type { CalloutType } from "../callout-types"
 import type { NotraMarkdownContext } from "./context"
 import { decodeNamedReferences } from "./entities"
 import { canRepresentHtml, matchHtml } from "./html"
@@ -18,9 +19,6 @@ export const FRONT_MATTER_TOKEN = "notraFrontMatter"
 export const RAW_INLINE_TOKEN = "notraRawInline"
 export const CALLOUT_TOKEN = "notraCallout"
 export const DETAILS_TOKEN = "notraDetails"
-
-export const CALLOUT_TYPES = ["note", "tip", "important", "warning", "caution"] as const
-export type CalloutType = (typeof CALLOUT_TYPES)[number]
 
 /** YAML (`---`) or TOML (`+++`) front matter. The first line inside must not be blank. */
 const FRONT_MATTER = /^(---|\+\+\+)[ \t]*\n(?:([^\n][\s\S]*?)\n)?\1[ \t]*(?:\n|$)/

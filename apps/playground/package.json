@@ -16,6 +16,7 @@
     "@base-ui/react": "^1.9.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "lowlight": "^3.3.0",
     "lucide-react": "^1.70.0",
     "notra-editor": "workspace:*",
     "react": "^19.3.1",

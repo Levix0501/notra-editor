@@ -58,9 +58,20 @@ Run from this directory (requires pnpm 12):
   `canRepresentHtml` keep these attributes.
 - `packages/editor/src/components/`: React UI (bubble menu, slash menu, block handle,
   table menu, media panel). `components/ui/` contains shadcn/ui components.
+- `packages/editor/src/renderer/`: `NotraRenderer` (`notra-editor/renderer`), which renders JSON
+  documents to React elements without Tiptap or ProseMirror, on the server or in the browser. Its
+  elements match the DOM of the editor (node views included), which the styles target: toggles are
+  `<details>` elements, the rest has the structure, classes and `data-*` attributes of the editor.
+  `test/renderer-parity.test.tsx` compares the renderer with the read-only editor and fails when the
+  schema gets nodes, marks or attributes the renderer does not know. The entry gets no
+  `"use client"` banner (`tsdown.config.ts`) and only imports React and modules without
+  dependencies (`callout-types.ts`, `video-embed.ts`, `i18n/`), which `test/renderer.test.tsx` checks.
+- Styles: `src/styles/` holds the tokens, the reset scoped to `.notra-scope` and the content styles,
+  shared by `styles.css` (the editor) and `content.css` (the renderer). Editing states and UI stay in
+  `styles.css`; rules there that would match the DOM of the renderer are scoped to `.notra-editor`.
 - `packages/editor/src/blocks/block-types.ts`: block types shared by the slash menu and the
   "turn into" menus.
-- The library is built with tsdown (JS + d.ts) and the Tailwind CLI (`dist/styles.css`).
+- The library is built with tsdown (JS + d.ts) and the Tailwind CLI (`dist/styles.css`, `dist/content.css`).
 
 ## Conventions
 
