@@ -69,6 +69,8 @@ Run from this directory (requires pnpm 12):
 - Styles: `src/styles/` holds the tokens, the reset scoped to `.notra-scope` and the content styles,
   shared by `styles.css` (the editor) and `content.css` (the renderer). Editing states and UI stay in
   `styles.css`; rules there that would match the DOM of the renderer are scoped to `.notra-editor`.
+  Tiptap adds ProseMirror's CSS to the page after the stylesheet: a content style that it also sets
+  needs a higher specificity in the editor (`.notra-content.ProseMirror pre`).
 - `packages/editor/src/blocks/block-types.ts`: block types shared by the slash menu and the
   "turn into" menus.
 - The library is built with tsdown (JS + d.ts) and the Tailwind CLI (`dist/styles.css`, `dist/content.css`).

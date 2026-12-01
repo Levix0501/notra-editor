@@ -183,6 +183,15 @@
   caret-color: var(--notra-foreground);
 }
 
+/*
+ * Code blocks scroll instead of wrapping their lines, as in the content styles
+ * and in `NotraRenderer`. Tiptap adds `.ProseMirror pre { white-space: pre-wrap }`
+ * to the page after this stylesheet, which takes precedence at the same specificity.
+ */
+.notra-content.ProseMirror pre {
+  white-space: pre;
+}
+
 .notra-content .is-empty::before {
   content: attr(data-placeholder);
   float: inline-start;
