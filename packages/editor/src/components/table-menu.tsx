@@ -45,7 +45,9 @@ const TABLE_MENU_OPTIONS: BubbleMenuProps["options"] = {
 }
 
 const shouldShowTableMenu: NonNullable<BubbleMenuProps["shouldShow"]> = ({ editor, view, element }) =>
-  editor.isEditable && (view.hasFocus() || element.contains(document.activeElement)) && editor.isActive("table")
+  editor.isEditable &&
+  (view.hasFocus() || element.contains(element.ownerDocument.activeElement)) &&
+  editor.isActive("table")
 
 function runAction(editor: Editor, action: TableAction): void {
   const chain = editor.chain().focus()

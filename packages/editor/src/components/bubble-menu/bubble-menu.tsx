@@ -60,7 +60,9 @@ const shouldShowBubbleMenu: NonNullable<BubbleMenuProps["shouldShow"]> = ({
 }) => {
   if (!editor.isEditable) return false
 
-  const hasFocus = view.hasFocus() || element.contains(document.activeElement)
+  // Not the global `document`: it belongs to another window in popups, and it is gone when Tiptap's
+  // debounced update runs after a test.
+  const hasFocus = view.hasFocus() || element.contains(element.ownerDocument.activeElement)
   if (!hasFocus) return false
 
   const { selection } = state
