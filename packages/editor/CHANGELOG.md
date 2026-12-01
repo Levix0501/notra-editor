@@ -1,5 +1,20 @@
 # notra-editor
 
+## 3.0.0-canary.4
+
+### Minor Changes
+
+- 857cab8: `NotraRenderer` displays documents without the editor, for example the posts of a blog: `import { NotraRenderer } from "notra-editor/renderer"`.
+  
+  - It renders the JSON of a document (`editor.getJSON()`) as HTML that looks like the editor, without Tiptap or ProseMirror: in Server Components and with server-side rendering it needs no JavaScript in the browser, and in the browser it adds a few kilobytes instead of the editor.
+  - `notra-editor/content.css` holds the styles of the content alone; `styles.css` still includes them.
+  - Code blocks are highlighted like in the editor with a lowlight instance (`lowlight`), toggles are `<details>` elements, images and videos are resolved with `resolveImageUrl` and `resolveVideoUrl`, and source blocks are shown like in the editor (`renderRawBlock`), except front matter, link reference definitions and HTML comments.
+  - `renderNode` and `renderMark` render nodes and marks differently, `headingIds` and `getHeadings` make tables of contents, and `getText` returns the text of a document for excerpts.
+
+### Patch Changes
+
+- 857cab8: Code blocks no longer wrap their lines in the editor: long lines scroll, as the styles of the content intend and as `NotraRenderer` displays them. The CSS that Tiptap adds to the page made them wrap.
+
 ## 3.0.0-canary.3
 
 ### Minor Changes
