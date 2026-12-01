@@ -190,6 +190,9 @@ importers:
       cn:
         specifier: ^0.5.2
         version: 0.5.2
+      lowlight:
+        specifier: ^3.3.0
+        version: 3.3.0
       lucide-react:
         specifier: ^1.70.0
         version: 1.70.0(@types/react@19.3.0)(react@19.3.1)

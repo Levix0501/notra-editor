@@ -18,6 +18,7 @@ shadcn/ui applications.
 - **Theming**: light and dark mode, CSS variables, internationalization (English and Simplified Chinese built in).
 - **Drop-in styles**: one self-contained stylesheet that works with or without Tailwind CSS in your app.
 - **SSR ready**: works with the Next.js App Router and other server-rendering frameworks.
+- **Renderer**: display documents without the editor, as HTML rendered on the server, for example the posts of a blog.
 
 ## Installation
 
@@ -249,6 +250,99 @@ The package is marked with `"use client"`, so it can be imported from Server Com
 Tiptap detects server rendering and Next.js automatically; pass `immediatelyRender={false}`
 to make it explicit and silence the development warning.
 
+The editor renders its content in the browser. To display documents in the HTML of the server, for
+example for search engines, use [`NotraRenderer`](#displaying-documents).
+
+## Displaying documents
+
+To display documents without the editor, for example the posts of a blog, render their JSON with
+`NotraRenderer` from `notra-editor/renderer`. The content looks like in the editor, but it is plain
+HTML: in Server Components and with server-side rendering, displaying it needs no JavaScript in the
+browser, and in the browser the renderer only adds a few kilobytes. `notra-editor/content.css` holds
+the styles of the content alone (`styles.css` includes them).
+
+```tsx
+import { NotraRenderer } from "notra-editor/renderer"
+import "notra-editor/content.css"
+
+export default async function Post({ params }: { params: Promise<{ slug: string }> }) {
+  const post = await getPost((await params).slug)
+  return <NotraRenderer content={post.content} />
+}
+```
+
+The renderer reads JSON (`editor.getJSON()`). For documents stored as Markdown, store their JSON
+with them to display them.
+
+- **Code blocks** are highlighted like in the editor with a lowlight instance (`pnpm add lowlight`):
+  `<NotraRenderer lowlight={createLowlight(common)} />`. Without one, code is not highlighted.
+- **Toggles** are `<details>` elements, which open and close without JavaScript.
+- **Images and videos** are displayed from the stored `src`. `resolveImageUrl` and `resolveVideoUrl`
+  turn it into another URL; they are synchronous, so resolve URLs that need a request (signed URLs)
+  before rendering.
+- **Links** to `javascript:` and other schemes that the editor does not accept are rendered as text.
+- **Source blocks** are shown as source like in the editor, except front matter, link reference
+  definitions and HTML comments, which are not displayed. `renderRawBlock` displays them
+  differently, like in the editor (return `false` to display nothing):
+
+  ```tsx
+  <NotraRenderer
+    content={post.content}
+    // `sanitize` is your HTML sanitizer, for example DOMPurify.
+    renderRawBlock={(source, kind) =>
+      kind === "html" ? <div dangerouslySetInnerHTML={{ __html: sanitize(source) }} /> : null
+    }
+  />
+  ```
+
+- **Labels** of callouts and source blocks are English by default. Pass `dictionary={zhCN}`, imported
+  from `notra-editor/renderer` in Server Components (`notra-editor` only exports client references
+  there).
+
+Render nodes and marks differently with `renderNode` and `renderMark`, for example nodes of your own
+extensions, or links with the router of your application. Return `null` to render them as usual.
+Nodes of other extensions that are not rendered display their content.
+
+```tsx
+import Link from "next/link"
+
+;<NotraRenderer
+  content={post.content}
+  renderMark={(mark, children) =>
+    mark.type === "link" && mark.attrs?.href.startsWith("/") ? <Link href={mark.attrs.href}>{children}</Link> : null
+  }
+/>
+```
+
+### Table of contents, excerpts and feeds
+
+`getHeadings` returns the headings of a document with ids like GitHub's (`getting-started`), which
+`headingIds` gives the rendered headings. `getText` returns the text of a document, for excerpts or
+search indexes. For feeds, render the HTML with `renderToStaticMarkup` of `react-dom/server`.
+
+```tsx
+import { getHeadings, getText, type JSONContent, NotraRenderer } from "notra-editor/renderer"
+
+// For the description of the page.
+const description = getText(post.content, { blockSeparator: " " }).slice(0, 160)
+
+function Article({ content }: { content: JSONContent }) {
+  const toc = getHeadings(content).filter((heading) => heading.level <= 3)
+  return (
+    <article>
+      <nav>
+        {toc.map((heading) => (
+          <a key={heading.id} href={`#${heading.id}`}>
+            {heading.text}
+          </a>
+        ))}
+      </nav>
+      <NotraRenderer content={content} headingIds />
+    </article>
+  )
+}
+```
+
 ## Image uploads
 
 Images can be pasted or dropped. Like in Notion, the `/image` command inserts an image placeholder
@@ -473,6 +567,22 @@ the extension list used by the editor.
 | `blockHandle`     | `boolean`                       | `true`  | Shows the drag handle next to blocks. |
 | `bubbleMenu`      | `boolean`                       | `true`  | Shows the formatting toolbar.         |
 | `portalContainer` | `HTMLElement \| null`           | body    | Element that menus are rendered into. |
+
+### `<NotraRenderer />`
+
+| Prop              | Type                            | Default | Description                                               |
+| ----------------- | ------------------------------- | ------- | --------------------------------------------------------- |
+| `content`         | `JSONContent`                   | –       | The document (`editor.getJSON()`).                        |
+| `className`       | `string`                        | –       | Class name of the root element.                           |
+| `theme`           | `"light" \| "dark"`             | inherit | Forces a color theme.                                     |
+| `dictionary`      | `PartialNotraDictionary`        | English | Labels of callouts and source blocks.                     |
+| `lowlight`        | lowlight instance               | –       | Highlights code blocks like the editor.                   |
+| `resolveImageUrl` | `(src) => string`               | –       | Turns a stored `src` into the URL of the image.           |
+| `resolveVideoUrl` | `(src) => string`               | –       | Turns the stored `src` of a video file into a URL.        |
+| `headingIds`      | `boolean`                       | `false` | Gives headings the ids that `getHeadings` returns.        |
+| `renderRawBlock`  | `(source, kind) => ReactNode`   | –       | Displays source blocks differently.                       |
+| `renderNode`      | `(node, children) => ReactNode` | –       | Renders nodes differently (`null` renders them as usual). |
+| `renderMark`      | `(mark, children) => ReactNode` | –       | Renders marks differently (`null` renders them as usual). |
 
 ## Browser support
 

@@ -1,7 +1,7 @@
 import { mergeAttributes, Node } from "@tiptap/core"
 
 import { createSourceLoader, escapeAttribute, type ResolveMediaUrl, type SourceLoader } from "./media-source"
-import { getVideoEmbed } from "./video-embed"
+import { getVideoEmbed, PLAYER_PERMISSIONS } from "./video-embed"
 
 /**
  * Turns the `src` of a video file stored in the document into a URL the
@@ -11,10 +11,6 @@ import { getVideoEmbed } from "./video-embed"
 export type ResolveVideoUrl = ResolveMediaUrl
 
 export const VIDEO_MIME_TYPES = ["video/mp4", "video/webm", "video/ogg", "video/quicktime"] as const
-
-/** Permissions of embedded players, as in the embed code of YouTube. */
-const PLAYER_PERMISSIONS =
-  "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
 
 /**
  * Reads the `src` of a video or of an embedded player. Elements with content,

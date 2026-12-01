@@ -1,3 +1,4 @@
+import { common, createLowlight } from "lowlight"
 import {
   EyeIcon,
   FileCodeIcon,
@@ -5,11 +6,13 @@ import {
   type LucideIcon,
   MonitorIcon,
   MoonIcon,
+  NewspaperIcon,
   PencilLineIcon,
   SquarePenIcon,
   SunIcon,
 } from "lucide-react"
-import { type Editor, en, NotraEditorView, useNotraEditor, zhCN } from "notra-editor"
+import { type Editor, en, type JSONContent, NotraEditorView, useNotraEditor, zhCN } from "notra-editor"
+import { NotraRenderer } from "notra-editor/renderer"
 import { useEffect, useState } from "react"
 
 import { Badge } from "#components/ui/badge.tsx"
@@ -20,10 +23,14 @@ import { sampleContent, sampleMarkdown } from "./sample-content.ts"
 
 type ColorScheme = "light" | "dark" | "system"
 type Locale = "en" | "zh-CN"
-type Mode = "edit" | "read"
+/** Editing, the read-only editor, or the document displayed by `NotraRenderer` like a published page. */
+type Mode = "edit" | "read" | "render"
 /** A rich text document, or a Markdown file whose unchanged blocks are kept verbatim. */
 type DocumentKind = "rich-text" | "markdown"
 type OutputFormat = "markdown" | "json" | "html"
+
+/** Highlights code blocks in the renderer like the editor does. */
+const lowlight = createLowlight(common)
 
 const OUTPUT_FORMATS: readonly { value: OutputFormat; label: string }[] = [
   { value: "markdown", label: "Markdown" },
@@ -99,6 +106,7 @@ export function App() {
   const [format, setFormat] = useState<OutputFormat>("markdown")
   const [documentKind, setDocumentKind] = useState<DocumentKind>("rich-text")
   const [output, setOutput] = useState("")
+  const [content, setContent] = useState<JSONContent | null>(null)
 
   useColorScheme(scheme)
 
@@ -124,7 +132,10 @@ export function App() {
 
   useEffect(() => {
     if (!editor) return
-    const update = () => setOutput(serialize(editor, format))
+    const update = () => {
+      setOutput(serialize(editor, format))
+      setContent(editor.getJSON())
+    }
     update()
     editor.on("update", update)
     return () => {
@@ -179,6 +190,7 @@ export function App() {
               options={[
                 { value: "edit", label: "Edit", icon: PencilLineIcon },
                 { value: "read", label: "Read only", icon: EyeIcon },
+                { value: "render", label: "Renderer", icon: NewspaperIcon },
               ]}
             />
           </div>
@@ -188,7 +200,19 @@ export function App() {
       <main className="mx-auto grid max-w-7xl gap-6 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* Not `overflow-hidden`: the editor menus are positioned inside of the editor. */}
         <Card className="overflow-visible py-0">
-          <NotraEditorView editor={editor} className="min-h-[640px] rounded-xl bg-transparent py-8" />
+          <div hidden={mode === "render"}>
+            <NotraEditorView editor={editor} className="min-h-[640px] rounded-xl bg-transparent py-8" />
+          </div>
+          {/* The padding of the read-only editor, so that switching between the two shows any difference. */}
+          {mode === "render" ? (
+            <NotraRenderer
+              content={content}
+              lowlight={lowlight}
+              dictionary={locale === "zh-CN" ? zhCN : en}
+              headingIds
+              className="min-h-[640px] px-6 py-11"
+            />
+          ) : null}
         </Card>
 
         <Card className="lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]">

@@ -37,9 +37,18 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./renderer": {
+      "@notra/source": "./src/renderer/index.ts",
+      "types": "./dist/renderer.d.ts",
+      "default": "./dist/renderer.js"
+    },
     "./styles.css": {
       "@notra/source": "./src/styles.css",
       "default": "./dist/styles.css"
+    },
+    "./content.css": {
+      "@notra/source": "./src/content.css",
+      "default": "./dist/content.css"
     },
     "./package.json": "./package.json"
   },
@@ -52,7 +61,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "tsdown && tailwindcss --input ./src/styles.css --output ./dist/styles.css --minify && publint --strict --pack npm",
+    "build": "tsdown && tailwindcss --input ./src/styles.css --output ./dist/styles.css --minify && tailwindcss --input ./src/content.css --output ./dist/content.css --minify && publint --strict --pack npm",
     "typecheck": "tsc --noEmit && tsc --noEmit --project test",
     "test": "vitest run",
     "test:watch": "vitest"

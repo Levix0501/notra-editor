@@ -1,6 +1,6 @@
 import { mergeAttributes, Node } from "@tiptap/core"
 
-import { CALLOUT_TYPES, type CalloutType } from "./markdown/marked"
+import { CALLOUT_TYPES, type CalloutType, isCalloutType } from "./callout-types"
 
 export { CALLOUT_TYPES, type CalloutType }
 
@@ -17,10 +17,6 @@ declare module "@tiptap/core" {
       setCalloutType: (type: CalloutType) => ReturnType
     }
   }
-}
-
-function isCalloutType(value: unknown): value is CalloutType {
-  return CALLOUT_TYPES.includes(value as CalloutType)
 }
 
 function getGitHubAlertType(element: HTMLElement): CalloutType {
