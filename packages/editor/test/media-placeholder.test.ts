@@ -3,12 +3,13 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model"
 import { NodeSelection } from "@tiptap/pm/state"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { uploadToImagePlaceholder } from "../src/extensions/image-placeholder"
+import { insertVideoFiles, uploadToPlaceholder } from "../src/extensions/media-placeholder"
 import { createDefaultSlashCommands } from "../src/extensions/slash-command/items"
 import { createDictionary } from "../src/i18n/dictionary"
 import { createMarkdownEditor, createTestEditor, pressKey } from "./utils"
 
 const PLACEHOLDER = '<div data-type="image-placeholder"></div>'
+const VIDEO_PLACEHOLDER = '<div data-type="video-placeholder"></div>'
 
 function types(editor: Editor): string[] {
   return editor.getJSON().content?.map((node) => node.type ?? "") ?? []
@@ -55,6 +56,7 @@ function deferred() {
 }
 
 const file = () => new File(["x"], "photo.png", { type: "image/png" })
+const videoFile = () => new File(["x"], "clip.mp4", { type: "video/mp4" })
 
 function list(text: string): JSONContent {
   return {
@@ -151,7 +153,7 @@ describe("image placeholder", () => {
     const editor = createTestEditor(`${PLACEHOLDER}<p></p>`, "html", { uploadImage: () => upload.promise })
     editor.commands.setNodeSelection(0)
 
-    const done = uploadToImagePlaceholder(editor, nodeAt(editor, 0), file())
+    const done = uploadToPlaceholder(editor, nodeAt(editor, 0), file())
     expect(element(editor, 0).dataset.status).toBe("uploading")
     expect(element(editor, 0).dataset.statusLabel).toBe("Uploading…")
 
@@ -169,7 +171,7 @@ describe("image placeholder", () => {
     const upload = deferred()
     const editor = createTestEditor(`${PLACEHOLDER}<p></p>`, "html", { uploadImage: () => upload.promise })
 
-    const done = uploadToImagePlaceholder(editor, nodeAt(editor, 0), file())
+    const done = uploadToPlaceholder(editor, nodeAt(editor, 0), file())
     upload.reject(new Error("Offline"))
     await done
     expect(types(editor)).toEqual(["imagePlaceholder", "paragraph"])
@@ -182,7 +184,7 @@ describe("image placeholder", () => {
     const editor = createTestEditor(`${PLACEHOLDER}<p>Text</p>`, "html", { uploadImage: () => upload.promise })
     const placeholder = nodeAt(editor, 0)
 
-    const done = uploadToImagePlaceholder(editor, placeholder, file())
+    const done = uploadToPlaceholder(editor, placeholder, file())
     const tr = editor.state.tr.delete(0, 1)
     editor.view.dispatch(tr.insert(tr.doc.content.size, placeholder))
     expect(types(editor)).toEqual(["paragraph", "imagePlaceholder", "paragraph"])
@@ -197,7 +199,7 @@ describe("image placeholder", () => {
     const upload = deferred()
     const editor = createTestEditor(`${PLACEHOLDER}<p>Text</p>`, "html", { uploadImage: () => upload.promise })
 
-    const done = uploadToImagePlaceholder(editor, nodeAt(editor, 0), file())
+    const done = uploadToPlaceholder(editor, nodeAt(editor, 0), file())
     editor.commands.deleteRange({ from: 0, to: 1 })
     upload.resolve("photo.png")
     await done
@@ -232,6 +234,117 @@ describe("image placeholder", () => {
         "imagePlaceholder",
       ])
       expect(editor.getMarkdown()).toBe(source)
+    })
+  })
+})
+
+describe("video placeholder", () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("is inserted by the /video command in place of its paragraph, selected, and opens its panel", () => {
+    const editor = createTestEditor("<p>Intro</p><p>/video</p>")
+    const opened = vi.fn()
+    editor.storage.videoPlaceholder.store.onOpen(opened)
+    const imageOpened = vi.fn()
+    editor.storage.imagePlaceholder.store.onOpen(imageOpened)
+    const video = createDefaultSlashCommands(createDictionary(), editor).find((item) => item.id === "video")
+
+    editor.commands.setTextSelection(14)
+    video?.run({ editor, range: { from: 8, to: 14 } })
+
+    expect(types(editor)).toEqual(["paragraph", "videoPlaceholder", "paragraph"])
+    expect(selectedNode(editor)?.type.name).toBe("videoPlaceholder")
+    expect(opened).toHaveBeenCalledExactlyOnceWith(selectedNode(editor))
+    expect(imageOpened).not.toHaveBeenCalled()
+  })
+
+  it("is not offered without videos", () => {
+    const editor = createTestEditor("<p></p>", "html", { features: { video: false } })
+    expect(editor.schema.nodes.videoPlaceholder).toBeUndefined()
+    expect(editor.schema.nodes.imagePlaceholder).toBeDefined()
+    expect(createDefaultSlashCommands(createDictionary(), editor).map((item) => item.id)).not.toContain("video")
+  })
+
+  it("opens its panel when it is clicked or Enter is pressed while it is selected", () => {
+    const editor = createTestEditor(`<p>A</p>${VIDEO_PLACEHOLDER}<p>B</p>`)
+    const opened = vi.fn()
+    editor.storage.videoPlaceholder.store.onOpen(opened)
+
+    expect(click(editor, 3)).toBe(true)
+    expect(opened).toHaveBeenCalledExactlyOnceWith(nodeAt(editor, 3))
+    expect(pressKey(editor, "Enter")).toBe(true)
+    expect(opened).toHaveBeenCalledTimes(2)
+  })
+
+  it("shows its label and is kept in HTML", () => {
+    const editor = createTestEditor(`<p>A</p>${VIDEO_PLACEHOLDER}<p>B</p>`)
+    expect(types(editor)).toEqual(["paragraph", "videoPlaceholder", "paragraph"])
+    expect(element(editor, 3).dataset.label).toBe("Add a video")
+    expect(editor.getHTML()).toBe(`<p>A</p>${VIDEO_PLACEHOLDER}<p>B</p>`)
+  })
+
+  it("shows the upload and is replaced by the uploaded video", async () => {
+    const upload = deferred()
+    const uploadVideo = vi.fn(() => upload.promise)
+    const editor = createTestEditor(`${VIDEO_PLACEHOLDER}<p></p>`, "html", { uploadVideo })
+    editor.commands.setNodeSelection(0)
+
+    const done = uploadToPlaceholder(editor, nodeAt(editor, 0), videoFile())
+    expect(uploadVideo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "clip.mp4" }))
+    expect(element(editor, 0).dataset.status).toBe("uploading")
+    expect(element(editor, 0).dataset.statusLabel).toBe("Uploading…")
+
+    upload.resolve("https://example.com/clip.mp4")
+    await done
+    expect(editor.getJSON().content?.[0]).toEqual({ type: "video", attrs: { src: "https://example.com/clip.mp4" } })
+    expect(selectedNode(editor)?.type.name).toBe("video")
+  })
+
+  it("shows a failed upload, also without a handler to upload videos", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const editor = createTestEditor(`${VIDEO_PLACEHOLDER}<p></p>`)
+
+    await uploadToPlaceholder(editor, nodeAt(editor, 0), videoFile())
+    expect(types(editor)).toEqual(["videoPlaceholder", "paragraph"])
+    expect(element(editor, 0).dataset.status).toBe("error")
+    expect(element(editor, 0).dataset.statusLabel).toBe("Upload failed. Please try again.")
+  })
+
+  it("is left out of Markdown", () => {
+    const editor = createTestEditor({ type: "doc", content: [list("a"), { type: "videoPlaceholder" }, list("b")] })
+    expect(editor.getMarkdown()).toBe("- a\n\n* b")
+  })
+
+  describe("video files", () => {
+    it("are uploaded into placeholders where they are dropped", async () => {
+      const uploads = [deferred(), deferred()]
+      const uploadVideo = vi.fn(() => uploads[uploadVideo.mock.calls.length - 1]?.promise ?? Promise.reject())
+      const editor = createTestEditor("<p>A</p><p>B</p>", "html", { uploadVideo })
+
+      // At the start of the second paragraph.
+      insertVideoFiles(editor, [videoFile(), file(), videoFile()], 4)
+      expect(types(editor)).toEqual(["paragraph", "videoPlaceholder", "videoPlaceholder", "paragraph"])
+      expect(uploadVideo).toHaveBeenCalledTimes(2)
+      expect(element(editor, 3).dataset.status).toBe("uploading")
+
+      uploads[1]?.resolve("second.mp4")
+      uploads[0]?.resolve("first.mp4")
+      await Promise.all(uploads.map((upload) => upload.promise))
+      await vi.waitFor(() => expect(types(editor)).toEqual(["paragraph", "video", "video", "paragraph"]))
+      expect(
+        editor
+          .getJSON()
+          .content?.slice(1, 3)
+          .map((node) => node.attrs?.src),
+      ).toEqual(["first.mp4", "second.mp4"])
+    })
+
+    it("are not inserted without a handler to upload them", () => {
+      const editor = createTestEditor("<p>A</p>")
+      insertVideoFiles(editor, [videoFile()], 1)
+      expect(types(editor)).toEqual(["paragraph"])
     })
   })
 })

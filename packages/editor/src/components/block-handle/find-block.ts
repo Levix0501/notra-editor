@@ -11,7 +11,8 @@ export interface HandleTarget {
 
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"])
 const LIST_ITEM_TYPES = new Set(["listItem", "taskItem"])
-const LINE_SELECTOR = 'p, h1, h2, h3, h4, h5, h6, pre, summary, [data-type="image-placeholder"]'
+const LINE_SELECTOR =
+  'p, h1, h2, h3, h4, h5, h6, pre, summary, [data-type="image-placeholder"], [data-type="video-placeholder"]'
 
 export function isListItem(node: ProseMirrorNode): boolean {
   return LIST_ITEM_TYPES.has(node.type.name)

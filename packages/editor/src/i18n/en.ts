@@ -31,6 +31,7 @@ export const en = {
     divider: "Divider",
     table: "Table",
     image: "Image",
+    video: "Video",
   },
   callout: {
     type: "Callout type",
@@ -105,6 +106,17 @@ export const en = {
     urlPlaceholder: "Paste the image link…",
     embed: "Embed image",
     linkHint: "Works with any image from the web.",
+    uploadError: "Upload failed. Please try again.",
+  },
+  video: {
+    title: "Add a video",
+    uploadTab: "Upload",
+    linkTab: "Link",
+    upload: "Upload video",
+    uploading: "Uploading…",
+    urlPlaceholder: "Paste the video link…",
+    embed: "Embed video",
+    linkHint: "Works with YouTube, Vimeo, Bilibili and video files on the web.",
     uploadError: "Upload failed. Please try again.",
   },
   table: {

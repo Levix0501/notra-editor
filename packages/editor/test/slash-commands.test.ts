@@ -20,6 +20,7 @@ describe("filterSlashCommands", () => {
     expect(ids("h2")[0]).toBe("heading2")
     expect(ids("todo")).toEqual(["taskList"])
     expect(ids("hr")).toContain("divider")
+    expect(ids("youtube")).toEqual(["video"])
   })
 
   it("is case-insensitive and trims the query", () => {

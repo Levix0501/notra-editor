@@ -12,8 +12,10 @@ import {
   type RawBlockRenderer,
   type SlashCommandsResolver,
   type UploadImageHandler,
+  type UploadVideoHandler,
   updateNotraStorage,
 } from "#extensions/notra-core.ts"
+import type { ResolveVideoUrl } from "#extensions/video.ts"
 import { createDictionary, type PartialNotraDictionary } from "#i18n/dictionary.ts"
 
 export interface UseNotraEditorOptions {
@@ -66,6 +68,16 @@ export interface UseNotraEditorOptions {
    */
   resolveImageUrl?: ResolveImageUrl
   /**
+   * Uploads picked, pasted or dropped video files and resolves with the `src`
+   * to store. Without a handler, videos are only embedded from links.
+   */
+  uploadVideo?: UploadVideoHandler
+  /**
+   * Turns the stored `src` of video files into a URL that can be played, like
+   * `resolveImageUrl`. The document keeps the stored `src`.
+   */
+  resolveVideoUrl?: ResolveVideoUrl
+  /**
    * Opens links: clicks on links of read-only content and the "open link"
    * buttons. Return `true` when the link was handled; otherwise the browser
    * opens it.
@@ -115,6 +127,8 @@ export function useNotraEditor(options: UseNotraEditorOptions = {}, deps: Depend
     extensions,
     uploadImage,
     resolveImageUrl,
+    uploadVideo,
+    resolveVideoUrl,
     onLinkClick,
     renderRawBlock,
     slashCommands,
@@ -148,8 +162,10 @@ export function useNotraEditor(options: UseNotraEditorOptions = {}, deps: Depend
           dictionary,
           placeholder,
           uploadImage,
+          uploadVideo,
           slashCommands,
           resolveImageUrl,
+          resolveVideoUrl,
           onLinkClick,
           renderRawBlock,
           features,
@@ -191,14 +207,27 @@ export function useNotraEditor(options: UseNotraEditorOptions = {}, deps: Depend
     const storage = getNotraStorage(editor)
     // Callbacks are not rendered, so they do not need a refresh transaction.
     storage.uploadImage = uploadImage
+    storage.uploadVideo = uploadVideo
     storage.slashCommands = slashCommands
     storage.resolveImageUrl = resolveImageUrl
+    storage.resolveVideoUrl = resolveVideoUrl
     storage.onLinkClick = onLinkClick
     storage.renderRawBlock = renderRawBlock
     if (storage.dictionary !== dictionary || storage.placeholder !== placeholder) {
       updateNotraStorage(editor, { dictionary, placeholder })
     }
-  }, [editor, dictionary, placeholder, uploadImage, slashCommands, resolveImageUrl, onLinkClick, renderRawBlock])
+  }, [
+    editor,
+    dictionary,
+    placeholder,
+    uploadImage,
+    uploadVideo,
+    slashCommands,
+    resolveImageUrl,
+    resolveVideoUrl,
+    onLinkClick,
+    renderRawBlock,
+  ])
 
   return editor
 }

@@ -1,4 +1,4 @@
-import type { AnyExtension } from "@tiptap/core"
+import type { AnyExtension, Editor } from "@tiptap/core"
 import { FileHandler } from "@tiptap/extension-file-handler"
 import { Highlight } from "@tiptap/extension-highlight"
 import { TableKit } from "@tiptap/extension-table"
@@ -21,19 +21,20 @@ import {
 } from "./features"
 import { NotraHeading } from "./heading"
 import { NotraImage } from "./image"
-import { ImagePlaceholder } from "./image-placeholder"
 import { IMAGE_MIME_TYPES, insertImageFiles } from "./image-upload"
 import { LinkClick } from "./link-click"
 import { NotraListItem, NotraOrderedList, NotraTaskItem, NotraTaskList } from "./lists"
 import { createNotraMarkdown, type NotraMarkdownOptions } from "./markdown"
 import { NotraParagraph } from "./markdown/paragraph"
 import { MarkdownPaste } from "./markdown-paste"
+import { ImagePlaceholder, insertVideoFiles, VideoPlaceholder } from "./media-placeholder"
 import { NotraCore, type NotraCoreOptions } from "./notra-core"
 import { NotraPlaceholder } from "./placeholder"
 import { SlashCommand } from "./slash-command/extension"
 import { NotraTable, TextTableCell, TextTableHeader } from "./table"
 import { TrailingParagraph } from "./trailing-paragraph"
 import { UpdateContent } from "./update-content"
+import { VIDEO_MIME_TYPES, Video } from "./video"
 
 const lowlight = createLowlight(common)
 
@@ -58,9 +59,21 @@ function shouldAutoLink(url: string): boolean {
   return /^(?:(?:https?|ftp):\/\/|www\.)/i.test(url) || /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/.test(url)
 }
 
+/** Inserts pasted or dropped files: images, and videos (which need an `uploadVideo` handler). */
+function insertFiles(editor: Editor, files: File[], position?: number): void {
+  const images = files.filter((file) => file.type.startsWith("image/"))
+  const videos = files.filter((file) => file.type.startsWith("video/"))
+  if (videos.length > 0) {
+    insertVideoFiles(editor, videos, position)
+  }
+  if (images.length > 0) {
+    void insertImageFiles(editor, images, position)
+  }
+}
+
 /**
  * Creates the set of Tiptap extensions that powers notra-editor: the
- * StarterKit, Notion-like blocks, Markdown support, image handling and the
+ * StarterKit, Notion-like blocks, Markdown support, images, videos and the
  * slash command menu. `features` turns single features off or configures them.
  */
 export function createNotraExtensions(options: NotraExtensionsOptions): AnyExtension[] {
@@ -156,14 +169,18 @@ export function createNotraExtensions(options: NotraExtensionsOptions): AnyExten
         resize: resize ? { enabled: true, minWidth: 64, alwaysPreserveAspectRatio: true } : false,
       }),
       ImagePlaceholder,
+    )
+  }
+  if (enabled("video")) {
+    extensions.push(Video, VideoPlaceholder)
+  }
+  const fileTypes = [...(enabled("image") ? IMAGE_MIME_TYPES : []), ...(enabled("video") ? VIDEO_MIME_TYPES : [])]
+  if (fileTypes.length > 0) {
+    extensions.push(
       FileHandler.configure({
-        allowedMimeTypes: [...IMAGE_MIME_TYPES],
-        onPaste: (editor, files) => {
-          void insertImageFiles(editor, files)
-        },
-        onDrop: (editor, files, pos) => {
-          void insertImageFiles(editor, files, pos)
-        },
+        allowedMimeTypes: fileTypes,
+        onPaste: (editor, files) => insertFiles(editor, files),
+        onDrop: (editor, files, pos) => insertFiles(editor, files, pos),
       }),
     )
   }

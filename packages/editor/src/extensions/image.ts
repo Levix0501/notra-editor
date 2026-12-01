@@ -1,75 +1,16 @@
-import { type Editor, getRenderedAttributes, mergeAttributes, ResizableNodeView } from "@tiptap/core"
+import { getRenderedAttributes, mergeAttributes, ResizableNodeView } from "@tiptap/core"
 import { Image } from "@tiptap/extension-image"
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model"
 
 import { writeLinkTarget } from "./markdown/inline"
+import { createSourceLoader, escapeAttribute, type ResolveMediaUrl } from "./media-source"
 
 /**
  * Turns the `src` stored in the document into a URL the browser can load, for
  * example a signed URL or a path relative to the edited file. The stored
  * `src` is not changed.
  */
-export type ResolveImageUrl = (src: string) => string | Promise<string>
-
-function escapeAttribute(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
-}
-
-/** Loads the stored `src` of an image into an element, resolving it first. */
-function createSourceLoader(editor: Editor, element: HTMLImageElement, onSettled: () => void) {
-  let current: string | null = null
-  let request = 0
-
-  const fail = (error: unknown) => {
-    console.error("[notra-editor] Failed to resolve the image URL:", error)
-    element.removeAttribute("src")
-    onSettled()
-  }
-
-  return {
-    load(src: unknown) {
-      const value = typeof src === "string" && src !== "" ? src : null
-      if (value === current) {
-        return
-      }
-      current = value
-      const id = ++request
-
-      if (!value) {
-        element.removeAttribute("src")
-        onSettled()
-        return
-      }
-
-      const resolve = editor.storage.notra?.resolveImageUrl
-      let url: string | Promise<string>
-      try {
-        url = resolve ? resolve(value) : value
-      } catch (error) {
-        fail(error)
-        return
-      }
-
-      if (typeof url === "string") {
-        if (element.getAttribute("src") !== url) element.src = url
-        return
-      }
-
-      element.removeAttribute("src")
-      url.then(
-        (resolved) => {
-          if (id === request) element.src = resolved
-        },
-        (error: unknown) => {
-          if (id === request) fail(error)
-        },
-      )
-    },
-    cancel() {
-      request += 1
-    },
-  }
-}
+export type ResolveImageUrl = ResolveMediaUrl
 
 /**
  * The image node. Its node view resolves the stored `src` with the
@@ -94,7 +35,11 @@ export const NotraImage = Image.extend({
       const managed = new Set(resizable ? ["src", "width", "height"] : ["src"])
       let previous: Record<string, unknown> = {}
       let reveal = () => {}
-      const source = createSourceLoader(editor, element, () => reveal())
+      const source = createSourceLoader(
+        element,
+        () => editor.storage.notra?.resolveImageUrl,
+        () => reveal(),
+      )
 
       const render = (attributes: Record<string, unknown>) => {
         const merged = mergeAttributes(extensionAttributes, attributes)

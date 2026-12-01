@@ -1,13 +1,13 @@
 import { Extension, type JSONContent } from "@tiptap/core"
 import { Fragment, type Node as ProseMirrorNode } from "@tiptap/pm/model"
 
-import { IMAGE_PLACEHOLDER } from "../image-placeholder"
+import { IMAGE_PLACEHOLDER, VIDEO_PLACEHOLDER } from "../media-placeholder"
 
 /**
  * Blocks that stand for content that is still to be added, such as image
  * placeholders. Markdown cannot store them: they are left out of it.
  */
-const PLACEHOLDERS: ReadonlySet<string> = new Set([IMAGE_PLACEHOLDER])
+const PLACEHOLDERS: ReadonlySet<string> = new Set([IMAGE_PLACEHOLDER, VIDEO_PLACEHOLDER])
 
 /** Returns `node` without placeholders. Nodes that contain none are returned as they are. */
 export function withoutPlaceholders(node: JSONContent): JSONContent {

@@ -1,5 +1,5 @@
 import type { Editor, Range } from "@tiptap/core"
-import { ImageIcon, MinusIcon, Table2Icon } from "lucide-react"
+import { ImageIcon, MinusIcon, Table2Icon, VideoIcon } from "lucide-react"
 import type { ComponentType } from "react"
 
 import { type BlockTypeId, blockTypes, isBlockTypeAvailable } from "#blocks/block-types.ts"
@@ -93,6 +93,17 @@ export function createDefaultSlashCommands(dictionary: NotraDictionary, editor?:
     },
   }
 
+  const video: SlashCommandItem = {
+    id: "video",
+    group: "media",
+    icon: VideoIcon,
+    title: dictionary.blocks.video,
+    keywords: ["video", "movie", "film", "clip", "media", "upload", "embed", "youtube", "vimeo", "bilibili"],
+    run: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).insertVideoPlaceholder().run()
+    },
+  }
+
   const table: SlashCommandItem = {
     id: "table",
     group: "advanced",
@@ -111,6 +122,7 @@ export function createDefaultSlashCommands(dictionary: NotraDictionary, editor?:
     ...basic,
     ...(isAvailable("horizontalRule") ? [divider] : []),
     ...(isAvailable("image", "imagePlaceholder") ? [image] : []),
+    ...(isAvailable("video", "videoPlaceholder") ? [video] : []),
     ...advanced,
     ...(isAvailable("table", "tableRow", "tableCell") ? [table] : []),
   ]

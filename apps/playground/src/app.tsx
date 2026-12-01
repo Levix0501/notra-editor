@@ -31,6 +31,11 @@ const OUTPUT_FORMATS: readonly { value: OutputFormat; label: string }[] = [
   { value: "html", label: "HTML" },
 ]
 
+/** Keeps uploaded videos in the browser for the session. Applications upload them to their storage. */
+async function uploadVideo(file: File): Promise<string> {
+  return URL.createObjectURL(file)
+}
+
 /** Toggles the `.dark` class on `<html>`, like `next-themes` does. */
 function useColorScheme(scheme: ColorScheme) {
   useEffect(() => {
@@ -105,6 +110,7 @@ export function App() {
       markdown: { preserveSource: isMarkdown },
       editable: mode === "edit",
       dictionary: locale === "zh-CN" ? zhCN : en,
+      uploadVideo,
     },
     [documentKind],
   )

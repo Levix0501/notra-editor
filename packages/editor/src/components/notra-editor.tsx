@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useMemo, useRef } from "react"
 import { BlockHandle } from "#components/block-handle/block-handle.tsx"
 import { NotraBubbleMenu } from "#components/bubble-menu/bubble-menu.tsx"
 import { NotraDictionaryContext } from "#components/dictionary-context.tsx"
-import { ImagePanel } from "#components/image-panel.tsx"
+import { MediaPanel } from "#components/media-panel.tsx"
 import { SlashMenu } from "#components/slash-menu/slash-menu.tsx"
 import { TableMenu } from "#components/table-menu.tsx"
 import { TooltipProvider } from "#components/ui/tooltip.tsx"
@@ -94,6 +94,7 @@ export function NotraEditorView({
 
   const hasTable = editor?.schema.nodes.table !== undefined
   const hasImagePlaceholder = editor?.schema.nodes.imagePlaceholder !== undefined
+  const hasVideoPlaceholder = editor?.schema.nodes.videoPlaceholder !== undefined
 
   return (
     <NotraDictionaryContext value={dictionary}>
@@ -112,7 +113,8 @@ export function NotraEditorView({
                 {bubbleMenu ? <NotraBubbleMenu editor={editor} /> : null}
                 {hasTable ? <TableMenu editor={editor} /> : null}
                 <SlashMenu editor={editor} />
-                {hasImagePlaceholder ? <ImagePanel editor={editor} /> : null}
+                {hasImagePlaceholder ? <MediaPanel editor={editor} media="image" /> : null}
+                {hasVideoPlaceholder ? <MediaPanel editor={editor} media="video" /> : null}
                 {showBlockHandle ? <BlockHandle editor={editor} rootRef={rootRef} /> : null}
               </>
             ) : null}

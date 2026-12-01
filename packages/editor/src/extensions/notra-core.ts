@@ -8,6 +8,7 @@ import { createDictionary, type NotraDictionary } from "#i18n/dictionary.ts"
 import type { ResolveImageUrl } from "./image"
 import type { LinkClickHandler } from "./link-click"
 import type { SlashCommandItem } from "./slash-command/items"
+import type { ResolveVideoUrl } from "./video"
 
 /**
  * Uploads a file and resolves with the `src` to store in the document. It can
@@ -15,6 +16,13 @@ import type { SlashCommandItem } from "./slash-command/items"
  * relative to the edited file.
  */
 export type UploadImageHandler = (file: File) => Promise<string>
+
+/**
+ * Uploads a video file and resolves with the `src` to store. It can be a URL
+ * or, together with `resolveVideoUrl`, any reference such as a path relative
+ * to the edited file.
+ */
+export type UploadVideoHandler = (file: File) => Promise<string>
 
 /** Customizes the items shown in the slash command menu. */
 export type SlashCommandsResolver = (defaultItems: SlashCommandItem[]) => SlashCommandItem[]
@@ -30,8 +38,10 @@ export interface NotraCoreOptions {
   dictionary: NotraDictionary
   placeholder?: string
   uploadImage?: UploadImageHandler
+  uploadVideo?: UploadVideoHandler
   slashCommands?: SlashCommandsResolver
   resolveImageUrl?: ResolveImageUrl
+  resolveVideoUrl?: ResolveVideoUrl
   onLinkClick?: LinkClickHandler
   renderRawBlock?: RawBlockRenderer
 }
@@ -56,11 +66,13 @@ declare module "@tiptap/core" {
 /** Transaction meta key used to notify the UI that the storage changed. */
 export const NOTRA_STORAGE_UPDATED = "notraStorageUpdated"
 
-/** Returns the label of blocks that show one (source blocks, callouts and image placeholders). */
+/** Returns the label of blocks that show one (source blocks, callouts and media placeholders). */
 function getBlockLabel(node: ProseMirrorNode, dictionary: NotraDictionary): string | null {
   switch (node.type.name) {
     case "imagePlaceholder":
       return dictionary.image.title
+    case "videoPlaceholder":
+      return dictionary.video.title
     case "rawBlock": {
       const labels: Record<string, string> = dictionary.rawBlock
       const kind = String(node.attrs.kind ?? "")
@@ -99,8 +111,10 @@ export const NotraCore = Extension.create<NotraCoreOptions, NotraStorage>({
       dictionary: createDictionary(),
       placeholder: undefined,
       uploadImage: undefined,
+      uploadVideo: undefined,
       slashCommands: undefined,
       resolveImageUrl: undefined,
+      resolveVideoUrl: undefined,
       onLinkClick: undefined,
       renderRawBlock: undefined,
     }
@@ -126,7 +140,7 @@ export const NotraCore = Extension.create<NotraCoreOptions, NotraStorage>({
     const { storage } = this
 
     return [
-      // Localized labels of source blocks, callouts and image placeholders, rendered with CSS (`attr(data-label)`).
+      // Localized labels of source blocks, callouts and media placeholders, rendered with CSS (`attr(data-label)`).
       new Plugin({
         key: labelsKey,
         state: {

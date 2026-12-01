@@ -29,6 +29,11 @@ export interface NotraFeatures {
    */
   table?: boolean | { resizable?: boolean; blocksInCells?: boolean }
   image?: boolean | { resize?: boolean }
+  /**
+   * Videos: video files, and videos of YouTube, Vimeo and Bilibili in their
+   * embedded players. Markdown stores them as HTML (`<video>`, `<iframe>`).
+   */
+  video?: boolean
   bold?: boolean
   italic?: boolean
   underline?: boolean
@@ -48,8 +53,8 @@ export interface NotraFeatures {
 /**
  * Features for documents stored as Markdown: everything is kept except what
  * Markdown cannot store or what silently changes typed text (smart
- * typography, text colors, highlights, image sizes and blocks in table
- * cells).
+ * typography, text colors, highlights, image sizes, videos and blocks in
+ * table cells).
  *
  * @example
  * useNotraEditor({ features: { ...markdownFeatures, table: false } })
@@ -59,6 +64,7 @@ export const markdownFeatures: Readonly<NotraFeatures> = Object.freeze({
   textColor: false,
   highlight: false,
   image: Object.freeze({ resize: false }),
+  video: false,
   table: Object.freeze({ blocksInCells: false }),
 })
 

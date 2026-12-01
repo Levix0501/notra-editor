@@ -22,12 +22,13 @@ async function renderEditor(props: NotraEditorProps = {}) {
   return { editor: editor as Editor, content }
 }
 
-/** Inserts a placeholder like the `/image` command and waits for its panel. */
-async function insertPlaceholder(editor: Editor) {
+/** Inserts a placeholder like the `/image` or `/video` command and waits for its panel. */
+async function insertPlaceholder(editor: Editor, media: "image" | "video" = "image") {
   act(() => {
-    editor.chain().focus().setTextSelection(8).insertImagePlaceholder().run()
+    const chain = editor.chain().focus().setTextSelection(8)
+    ;(media === "image" ? chain.insertImagePlaceholder() : chain.insertVideoPlaceholder()).run()
   })
-  const dialog = await screen.findByRole("dialog", { name: "Add an image" })
+  const dialog = await screen.findByRole("dialog", { name: media === "image" ? "Add an image" : "Add a video" })
   // The panel takes the focus once it is shown.
   await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
   return dialog
@@ -134,5 +135,58 @@ describe("image panel", () => {
       editor.commands.deleteSelection()
     })
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  })
+})
+
+describe("video panel", () => {
+  it("only embeds links without a handler to upload videos", async () => {
+    const { editor, content } = await renderEditor()
+    const dialog = await insertPlaceholder(editor, "video")
+
+    expect(screen.queryByRole("tab")).toBeNull()
+    expect(dialog.querySelector('input[type="file"]')).toBeNull()
+    const input = screen.getByRole("textbox", { name: "Paste the video link…" })
+    await waitFor(() => expect(document.activeElement).toBe(input))
+
+    fireEvent.change(input, { target: { value: "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s" } })
+    fireEvent.click(screen.getByRole("button", { name: "Embed video" }))
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    expect(content.querySelector('[data-type="video-placeholder"]')).toBeNull()
+    expect(editor.getJSON().content?.[1]).toEqual({
+      type: "video",
+      attrs: { src: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=42" },
+    })
+    expect(content.querySelector('[data-type="video"] iframe')).not.toBeNull()
+  })
+
+  it("uploads a video into the placeholder", async () => {
+    let finish: (src: string) => void = () => {}
+    const { editor, content } = await renderEditor({
+      uploadVideo: () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    })
+    const dialog = await insertPlaceholder(editor, "video")
+    expect(screen.getByRole("tab", { name: "Upload" }).getAttribute("aria-selected")).toBe("true")
+    expect(screen.getByRole("button", { name: "Upload video" })).toBeDefined()
+
+    const fileInput = dialog.querySelector<HTMLInputElement>('input[type="file"]')
+    if (!fileInput) throw new Error("The file input was not rendered")
+    expect(fileInput.accept).toBe("video/*")
+    act(() => {
+      fireEvent.change(fileInput, { target: { files: [new File(["x"], "clip.mp4", { type: "video/mp4" })] } })
+    })
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    const placeholder = content.querySelector<HTMLElement>('[data-type="video-placeholder"]')
+    expect(placeholder?.dataset.status).toBe("uploading")
+
+    await act(async () => {
+      finish("https://example.com/clip.mp4")
+    })
+    expect(content.querySelector('[data-type="video-placeholder"]')).toBeNull()
+    expect(editor.getHTML()).toContain('<video src="https://example.com/clip.mp4" controls=""></video>')
   })
 })

@@ -30,6 +30,7 @@ export const zhCN: NotraDictionary = {
     divider: "分割线",
     table: "表格",
     image: "图片",
+    video: "视频",
   },
   callout: {
     type: "提示框类型",
@@ -104,6 +105,17 @@ export const zhCN: NotraDictionary = {
     urlPlaceholder: "粘贴图片链接…",
     embed: "嵌入图片",
     linkHint: "支持网络上的任意图片。",
+    uploadError: "上传失败，请重试。",
+  },
+  video: {
+    title: "添加视频",
+    uploadTab: "上传",
+    linkTab: "链接",
+    upload: "上传视频",
+    uploading: "上传中…",
+    urlPlaceholder: "粘贴视频链接…",
+    embed: "嵌入视频",
+    linkHint: "支持 YouTube、Vimeo、哔哩哔哩和网络上的视频文件。",
     uploadError: "上传失败，请重试。",
   },
   table: {
